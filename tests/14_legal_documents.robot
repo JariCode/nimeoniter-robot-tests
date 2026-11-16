@@ -101,7 +101,7 @@ Consent links open the documents over the sign-up form
     Open Sign Up Form
     Fill Text    input[name="emailAddress"]    ${email}
     Get Element Count    ${LEGAL_CHECKBOX}    ==    1
-    Click    .cl-modalBackdrop a >> text=Terms of Service
+    Click    .cl-signUp-root a >> text=Terms of Service
     Legal Document Should Be Open    Terms of Service
     Hover    ${LEGAL_BODY}
     Mouse Wheel    0    600
@@ -110,7 +110,7 @@ Consent links open the documents over the sign-up form
     Wait For Elements State    ${LEGAL_MODAL}    detached    timeout=5s
     Wait For Elements State    input[name="emailAddress"]    visible    timeout=5s
     Get Text    input[name="emailAddress"]    ==    ${email}
-    Click    .cl-modalBackdrop a >> text=Privacy Policy
+    Click    .cl-signUp-root a >> text=Privacy Policy
     Legal Document Should Be Open    Privacy Policy
     Click    ${LEGAL_CLOSE}
     Wait For Elements State    ${LEGAL_MODAL}    detached    timeout=5s
@@ -184,7 +184,8 @@ Legal Text Should Be Scrolled
     Should Be True    ${top} > 0    msg=The document text did not scroll
 
 Open Sign Up Form
-    [Documentation]    Opens the sign-in window and switches to Clerk's sign-up form.
+    [Documentation]    Opens the sign-in window and follows its "Sign up" link to
+    ...    the app's own sign-up page (/sign-up).
     Open Sign In
     Click    .cl-footerActionLink
     Wait For Elements State    input[name="emailAddress"]    visible    timeout=10s
