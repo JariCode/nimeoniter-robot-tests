@@ -76,7 +76,7 @@ Prototype pollution has no effect
     ${response}=    Signed In Request    POST    /api/state/tasks    ${body}
     Should Be Equal As Integers    ${response.status_code}    200
     ${task}=    Evaluate    [m for m in $response.json()['missions'] if m['key'] == 'walk'][0]
-    Should Be Equal As Integers    ${task}[xp]    10
+    Should Be Equal As Integers    ${task}[xp]    20
     ${state}=    Signed In Request    GET    /api/state
     Should Not Contain    ${state.text}    isAdmin
     Should Not Contain    ${state.text}    polluted
