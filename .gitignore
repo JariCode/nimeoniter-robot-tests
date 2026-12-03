@@ -18,3 +18,10 @@ __pycache__/
 *.pyc
 # VS Code settings
 .vscode/
+
+# Python virtual environment
+.venv/
+
+# Claude Code files (not part of the test package)
+.claude/
+CLAUDE.local.md
