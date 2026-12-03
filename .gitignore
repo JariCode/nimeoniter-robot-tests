@@ -25,3 +25,9 @@ __pycache__/
 # Claude Code files (not part of the test package)
 .claude/
 CLAUDE.local.md
+
+# Claude Code and local test runner
+CLAUDE.md
+run-tests.sh
+run-tests.ps1
+tmp/
