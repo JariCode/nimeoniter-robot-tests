@@ -26,11 +26,12 @@ First completed task shows First Step and adds its reward
     [Documentation]    TC07-001. Expected result: a new player completes their first
     ...    task in the browser. The First Step achievement pop-up appears with its
     ...    reward, and the reward is added on top of the task's own reward:
-    ...    walk 10 XP + 2 wood, First Step 15 XP + 1 wood + 1 stone + 1 food.
+    ...    the walk's catalog reward, First Step 15 XP + 1 wood + 1 stone + 1 food.
     [Tags]    browser    api
     Reset Player State    ${USER_ID}
     Reload Game
     ${today}=    Today Key
+    ${walk}=    Catalog Task    walk
     Add Task Through API    walk    ${today}
     Reload Game
     Click    .mission-check >> nth=0
@@ -39,8 +40,8 @@ First completed task shows First Step and adds its reward
     Get Text    .achievement-title    ==    First Step
     Get Text    .achievement-reward    ==    +15 XP · 1 wood · 1 stone · 1 food
     ${state}=    Get Game State
-    Should Be Equal As Integers    ${state}[totalXp]    25
-    Should Be Equal    ${state}[resources]    ${{ {'wood': 3, 'stone': 1, 'food': 1} }}
+    Should Be Equal As Integers    ${state}[totalXp]    ${{ $walk['xp'] + 15 }}
+    Should Be Equal    ${state}[resources]    ${{ {'wood': $walk['resources']['wood'] + 1, 'stone': 1, 'food': 1} }}
     Should Be Equal    ${state}[unlockedAchievements]    ${{ ['first_task'] }}
 
 An achievement is granted only once
@@ -57,13 +58,13 @@ An achievement is granted only once
     Should Be Equal As Integers    ${undone.status_code}    200
     ${again}=    Complete Task Through API    ${walk}[id]    ${today}
     Should Be Empty    ${again}[unlockedNow]
-    Should Be Equal As Integers    ${again}[totalXp]    25
+    Should Be Equal As Integers    ${again}[totalXp]    ${{ $walk['xp'] + 15 }}
     ${count}=    Evaluate    $again['unlockedAchievements'].count('first_task')
     Should Be Equal As Integers    ${count}    1
 
 Undoing a task does not take back an achievement reward
     [Documentation]    TC07-003. Expected result: undoing the task that earned First
-    ...    Step takes back only the task's own reward (10 XP, 2 wood). First Step's
+    ...    Step takes back only the task's own reward. First Step's
     ...    reward (15 XP, 1 wood, 1 stone, 1 food) and the achievement itself stay.
     [Tags]    api
     ${today}=    Today Key
@@ -77,14 +78,14 @@ Undoing a task does not take back an achievement reward
     Should Contain    ${undone.json()}[unlockedAchievements]    first_task
 
 Achievement reward that crosses a level grants the level achievement too
-    [Documentation]    TC07-004. Expected result: at 980 XP a walk (+10) gives 990 XP,
-    ...    still level 4. First Step's reward (+15) then crosses 1000 XP, level 5,
-    ...    so the level 5 achievement (Survivor) is granted in the same response.
-    ...    Final XP 980 + 10 + 15 + 40 = 1045.
+    [Documentation]    TC07-004. Expected result: a walk takes the player to 990 XP, still
+    ...    level 4. First Step's reward (+15) then crosses 1000 XP, level 5, so the
+    ...    level 5 achievement (Survivor) is granted in the same response.
+    ...    Final XP 990 + 15 + 40 = 1045.
     [Tags]    api
     ${today}=    Today Key
     ${walk}=    Catalog Mission    walk    ${today}    ${False}
-    Seed Achievement Player    first_task    level_5    totalXp=${980}    missions=${{ [$walk] }}
+    Seed Achievement Player    first_task    level_5    totalXp=${{ 990 - $walk['xp'] }}    missions=${{ [$walk] }}
     ${state}=    Complete Task Through API    ${walk}[id]    ${today}
     Should Be Equal    ${state}[unlockedNow]    ${{ ['first_task', 'level_5'] }}
     Should Be Equal As Integers    ${state}[totalXp]    1045
@@ -123,7 +124,7 @@ Several achievements unlocked at once are shown one at a time
     [Tags]    browser
     ${today}=    Today Key
     ${walk}=    Catalog Mission    walk    ${today}    ${False}
-    Seed Achievement Player    first_task    level_5    totalXp=${980}    missions=${{ [$walk] }}
+    Seed Achievement Player    first_task    level_5    totalXp=${{ 990 - $walk['xp'] }}    missions=${{ [$walk] }}
     Reload Game
     Click    .mission-check >> nth=0
     Wait For Elements State    .achievement-title >> text=First Step    visible    timeout=5s
@@ -135,7 +136,7 @@ Several achievements unlocked at once are shown one at a time
 Simultaneous completions do not grant an achievement twice
     [Documentation]    TC07-007. Expected result: when two different tasks are completed
     ...    at exactly the same time, both completions count but First Step is
-    ...    granted only once: walk 10 XP + run 20 XP + First Step 15 XP = 45 XP.
+    ...    granted only once: the XP is the walk + the run + First Step 15 XP.
     ...    Repeated five times to give the race a chance to happen.
     [Tags]    api
     ${today}=    Today Key
@@ -152,18 +153,18 @@ Simultaneous completions do not grant an achievement twice
         ${state}=    Get Game State
         ${count}=    Evaluate    $state['unlockedAchievements'].count('first_task')
         Should Be Equal As Integers    ${count}    1    msg=Round ${round}: First Step granted ${count} times
-        Should Be Equal As Integers    ${state}[totalXp]    45    msg=Round ${round}: XP ${state}[totalXp]
+        Should Be Equal As Integers    ${state}[totalXp]    ${{ $walk['xp'] + $run['xp'] + 15 }}    msg=Round ${round}: XP ${state}[totalXp]
     END
 
 Backend achievement list has display fields only
     [Documentation]    TC07-008. Expected result: the backend's public achievement list
-    ...    has 24 achievements with unique ids, and each has only the display
+    ...    has 51 achievements with unique ids, and each has only the display
     ...    fields id, icon, title, desc and reward. No rule logic (check
     ...    functions or thresholds) is sent to the client.
     [Tags]    api
     ${list}=    Evaluate    list($ACHIEVEMENTS.values())
-    Length Should Be    ${list}    24
-    Length Should Be    ${ACHIEVEMENTS}    24    msg=Achievement ids are not unique
+    Length Should Be    ${list}    51
+    Length Should Be    ${ACHIEVEMENTS}    51    msg=Achievement ids are not unique
     FOR    ${achievement}    IN    @{list}
         ${fields}=    Evaluate    sorted($achievement.keys())
         Should Be Equal    ${fields}    ${{ ['desc', 'icon', 'id', 'reward', 'title'] }}

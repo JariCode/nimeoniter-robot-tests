@@ -46,20 +46,22 @@ Next building and its cost are shown with colours
     ...    player can pay is shown in the "enough" colour (cost-ok) and a cost
     ...    they cannot pay in the "missing" colour (cost-missing).
     [Tags]    browser
-    ${resources}=    Create Dictionary    wood=${10}    stone=${4}    food=${30}
+    ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
+    ${resources}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'] - 1, 'food': $cost['food']}
     Seed Builder Player    totalXp=${100}    resources=${resources}
     Reload Game
     Get Text    .base-build-label    ==    NEXT: WELL
-    Cost Should Be    0    🪵 10/10    cost-ok
-    Cost Should Be    1    🪨 4/5    cost-missing
-    Cost Should Be    2    🍖 30/30    cost-ok
+    Cost Should Be    0    🪵 ${cost}[wood]/${cost}[wood]    cost-ok
+    Cost Should Be    1    🪨 ${resources}[stone]/${cost}[stone]    cost-missing
+    Cost Should Be    2    🍖 ${cost}[food]/${cost}[food]    cost-ok
 
 Build button is disabled when resources are short
     [Documentation]    TC06-002. Expected result: when the level is high enough but
     ...    a resource is short, the build button is disabled and reads
     ...    "NOT ENOUGH RESOURCES".
     [Tags]    browser
-    ${resources}=    Create Dictionary    wood=${10}    stone=${4}    food=${25}
+    ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
+    ${resources}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'] - 1, 'food': $cost['food']}
     Seed Builder Player    totalXp=${100}    resources=${resources}
     Reload Game
     Get Text    .base-build-button    ==    NOT ENOUGH RESOURCES
@@ -87,7 +89,8 @@ Building deducts the cost and adds the building to the world
     ...    well's cost, moves the base one stage forward, draws the well in the
     ...    world and moves the panel on to the next building.
     [Tags]    browser    api
-    ${resources}=    Create Dictionary    wood=${15}    stone=${10}    food=${30}
+    ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
+    ${resources}=    Evaluate    {'wood': $cost['wood'] + 5, 'stone': $cost['stone'] + 5, 'food': $cost['food']}
     Seed Builder Player    totalXp=${100}    resources=${resources}
     Reload Game
     Get Text    .base-world-stage    ==    CAMP
@@ -110,7 +113,8 @@ Backend rejects a build without the level or the resources
     [Tags]    api
     Seed Builder Player    totalXp=${99}    resources=${PLENTY}
     Build Should Be Refused    Level too low
-    ${short}=    Create Dictionary    wood=${10}    stone=${5}    food=${24}
+    ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
+    ${short}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'], 'food': $cost['food'] - 1}
     Seed Builder Player    totalXp=${100}    resources=${short}
     Build Should Be Refused    Not enough resources
 
@@ -139,7 +143,7 @@ Two simultaneous builds pay the cost only once
     ...    chance to happen.
     [Tags]    api
     FOR    ${round}    IN RANGE    5
-        ${resources}=    Create Dictionary    wood=${10}    stone=${5}    food=${30}
+        ${resources}=    Evaluate    dict($BUILD_STAGES[0]['cost'])
         Seed Builder Player    totalXp=${1000}    resources=${resources}
         ${token}=    Get Session Token
         ${codes}=    Send Parallel Requests    POST    ${BACKEND_URL}/api/state/build    ${token}    2

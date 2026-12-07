@@ -125,7 +125,7 @@ Resource bar shows the backend's resources
 
 Level-up pop-up appears when a level is crossed
     [Documentation]    TC05-007. Expected result: when completing a task takes the
-    ...    player over a level threshold (95 XP + 10 XP crosses 100), the level-up
+    ...    player over a level threshold (95 XP + a walk crosses 100), the level-up
     ...    pop-up appears with the new level and the header shows it.
     [Tags]    browser
     ${today}=    Today Key
@@ -165,7 +165,9 @@ Undoing a task that paid for a building removes the building
     ${today}=    Today Key
     ${walk}=    Catalog Mission    walk    ${today}    ${False}
     ${missions}=    Create List    ${walk}
-    ${start}=    Create Dictionary    wood=${8}    stone=${5}    food=${30}
+    ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
+    ${start}=    Evaluate
+    ...    {'wood': $cost['wood'] - $walk['resources']['wood'], 'stone': $cost['stone'], 'food': $cost['food']}
     Seed Economy Player    totalXp=${200}    resources=${start}    missions=${missions}
     Complete Task Through API    ${walk}[id]    ${today}
     ${built}=    Signed In Request    POST    /api/state/build
@@ -214,8 +216,9 @@ Simultaneous undo, completion and build keep the state consistent
         ${walk}=    Catalog Mission    walk    ${today}    ${True}
         ${run}=    Catalog Mission    run    ${today}    ${False}
         ${missions}=    Create List    ${walk}    ${run}
-        ${start}=    Create Dictionary    wood=${10}    stone=${5}    food=${30}
-        ${start_xp}=    Set Variable    ${110}
+        # Exactly the well's cost, and level 2 even if the walk is undone
+        ${start}=    Evaluate    dict($BUILD_STAGES[0]['cost'])
+        ${start_xp}=    Evaluate    100 + $walk['xp']
         Seed Economy Player    totalXp=${start_xp}    resources=${start}    missions=${missions}
         ${token}=    Get Session Token
         ${requests}=    Evaluate

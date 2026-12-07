@@ -85,7 +85,8 @@ Added task appears in the day's list
     Close Task Picker With Done
     ${row}=    Task Row    ${WALK_NAME}
     Get Text    ${row} >> .mission-check    ==    ☐
-    Get Text    ${row} >> .mission-xp    ==    +10 XP
+    ${task}=    Catalog Task    walk
+    Get Text    ${row} >> .mission-xp    ==    +${task}[xp] XP
     Get Classes    ${row}    validate    'mission-done' not in value
     ${today}=    Today Key
     ${state}=    Get Game State
@@ -139,9 +140,10 @@ Completing a task shows the XP and resource gain
     Add Task In Browser    ${RUN_NAME}
     Close Task Picker With Done
     ${walk}=    Task Row    ${WALK_NAME}
+    ${task}=    Catalog Task    walk
     Click    ${walk} >> .mission-check
     Wait For Elements State    ${walk} >> .mission-pop    visible    timeout=5s
-    Get Text    ${walk} >> .mission-pop    ==    +10 XP
+    Get Text    ${walk} >> .mission-pop    ==    +${task}[xp] XP
     Wait For Elements State    .resource-gain >> nth=0    visible    timeout=5s
     Wait For Elements State    ${walk} >> .mission-check >> text=☑    visible    timeout=5s
     ${run}=    Task Row    ${RUN_NAME}
@@ -261,7 +263,8 @@ Daily progress shows the viewed day's tasks and XP
     ${run}=    Task Row    ${RUN_NAME}
     Click    ${run} >> .mission-check
     Wait For Elements State    .daily-progress-tasks >> text=1/2 TASKS    visible    timeout=5s
-    Get Text    .daily-progress-value    ==    ⭐ 20
+    ${task}=    Catalog Task    run
+    Get Text    .daily-progress-value    ==    ⭐ ${task}[xp]
     Click    .day-nav-arrow[aria-label="Previous day"]
     Get Element Count    .daily-progress-tasks    ==    0
     Get Text    .daily-progress-value    ==    ⭐ 0

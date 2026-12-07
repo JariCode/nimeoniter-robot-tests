@@ -70,13 +70,15 @@ Prototype pollution has no effect
     ...    with no injected fields.
     [Tags]    api    security
     ${today}=    Today Key
+    # Read before the attack, so the expected reward cannot be polluted
+    ${walk}=    Catalog Task    walk
     ${body}=    Evaluate
     ...    json.loads('{"key": "walk", "date": "' + $today + '", "__proto__": {"isAdmin": true, "xp": 9999}, "constructor": {"prototype": {"polluted": "yes"}}}')
     ...    modules=json
     ${response}=    Signed In Request    POST    /api/state/tasks    ${body}
     Should Be Equal As Integers    ${response.status_code}    200
     ${task}=    Evaluate    [m for m in $response.json()['missions'] if m['key'] == 'walk'][0]
-    Should Be Equal As Integers    ${task}[xp]    20
+    Should Be Equal As Integers    ${task}[xp]    ${walk}[xp]
     ${state}=    Signed In Request    GET    /api/state
     Should Not Contain    ${state.text}    isAdmin
     Should Not Contain    ${state.text}    polluted
