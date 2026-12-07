@@ -23,6 +23,9 @@ ${GAME_LOADED}       .base-status
 # Clerk's legal consent checkbox on the sign-up form. It is only shown when
 # "Require express consent to legal documents" is on in the Clerk instance.
 ${LEGAL_CHECKBOX}    .cl-formFieldCheckboxInput
+# A story intro on screen (its id is in data-intro-id) and its SKIP button
+${INTRO_OVERLAY}     css=[data-testid="intro-overlay"]
+${INTRO_SKIP}        css=[data-testid="intro-skip"]
 
 
 *** Keywords ***
@@ -128,7 +131,8 @@ Sign Up
     [Documentation]    Opens the sign-in window, switches to sign-up and creates an
     ...    account. The Terms of Service and Privacy Policy are accepted if Clerk
     ...    asks for consent. Clerk's email verification is passed with the test
-    ...    code.
+    ...    code. A new player sees the game-start intro (medieval_awakening)
+    ...    before the game; it must appear and is skipped with its SKIP button.
     [Arguments]    ${email}    ${password}=${TEST_PASSWORD}
     Open Sign In
     Click    .cl-footerActionLink
@@ -137,7 +141,17 @@ Sign Up
     Accept Legal Documents If Asked
     Click    .cl-formButtonPrimary
     Enter Verification Code If Asked
+    Skip Start Intro
     Wait For Game To Load
+
+Skip Start Intro
+    [Documentation]    Waits for the game-start intro (medieval_awakening), which a
+    ...    player who has not seen it gets before the game is shown, and skips it
+    ...    with its SKIP button. Fails if the intro does not appear.
+    Wait For Elements State    ${INTRO_OVERLAY}\[data-intro-id="medieval_awakening"]    visible    timeout=30s
+    Get Element Count    ${GAME_LOADED}    ==    0
+    Click    ${INTRO_SKIP}
+    Wait For Elements State    ${INTRO_OVERLAY}    detached    timeout=10s
 
 Accept Legal Documents If Asked
     [Documentation]    Ticks the consent checkbox of Clerk's sign-up form. If the

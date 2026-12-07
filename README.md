@@ -2,7 +2,7 @@
 
 This test suite tests the Nimeoniter application automatically. The tests use the application in a browser like a real player and send requests straight to the backend API. Game states are written directly into the test database, so any stage of the game (any level, building or world) can be tested without playing up to it. The TC number of every test matches a test case in the test plan.
 
-The test suite has 14 test suites and 154 tests. A normal run covers 152 tests; the two rate-limit tests (TC03-018 and TC03-019) are run separately with the backend's original limits.
+The test suite has 15 test suites and 170 tests. A normal run covers 168 tests; the two rate-limit tests (TC03-018 and TC03-019) are run separately with the backend's original limits.
 
 ## Test suites
 
@@ -22,6 +22,7 @@ The test suite has 14 test suites and 154 tests. A normal run covers 152 tests; 
 | 12_accessibility_responsive | Keyboard use (including the task picker and the companion), accessible names, text alternatives, portrait rotate notice, landscape layout, task picker and Clerk windows in landscape, tablet and desktop widths, reduced motion | TC12-001–010 | 11 |
 | 13_security_configuration | Backend and frontend security headers, generated .htaccess, CORS, secrets in the frontend build, health route and assets under the sub-path | TC13-001–007 | 7 |
 | 14_legal_documents | Terms of Service and Privacy Policy modals from the landing page, direct addresses, the sign-up consent checkbox and the user menu, consent required for sign-up, the app's own sign-up page | TC15-001–007 | 7 |
+| 15_story_intros_finale | Story intros (the start intro, a build intro, a watched intro not opening again), the intro seen endpoint and its migration for earlier players, the ending started with ANSWER THE SIGNAL, the credits and the CONTINUE / NEW CYCLE choice, the new cycle endpoint and its confirmation, cycle screen and restarted story | TC16-001–016 | 16 |
 
 TC12-011 (the browser tests on Chromium, Firefox and WebKit) is done by running the browser tests again with another browser (see [Running the tests](#running-the-tests)).
 
@@ -42,6 +43,7 @@ nimeoniter-robot-tests/
         01_authentication.robot
         ...
         14_legal_documents.robot
+        15_story_intros_finale.robot
     results/                    test results (not in Git)
     .env                        your own settings and credentials (not in Git)
     .env.example                template for the .env file
@@ -166,6 +168,7 @@ The `results/` folder is not in version control. When a test finds a bug, keep t
 ## Test data and cleanup
 
 - Game states are written straight into the test database with `PlayerStateSeed.py`, and each test resets the standard test account to a fresh player afterwards.
+- A seeded or reset player has seen every story intro and is on cycle 1, so no intro covers the game. The ending (space_finale) is never seen by default, so the ark's star is always in the night sky; only the ending tests in suite 15 mark it seen. The intro ids come from the backend's `GET /api/config`. Test suite 15 chooses which intros are unseen, and seeds states without the intro fields to test the backend's migration. A new account sees the start intro, which the sign-up keyword skips.
 - Most tests start with every achievement already unlocked, so no achievement pop-up or reward gets in the way of what the test measures. The achievement tests choose which achievements stay locked.
 - Test suites 01, 02, 03 and 11 create temporary accounts (`robot+clerk_test_...`) and delete them through the app at the end.
 - The tests that need a fresh browser session restore the sign-in from a saved session file under `browser/`, which is not in version control.

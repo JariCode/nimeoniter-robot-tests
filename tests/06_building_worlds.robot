@@ -207,14 +207,19 @@ World Complete is shown once when a world's last stage is built
 
 Fully built base shows the message and refuses more builds
     [Documentation]    TC06-011. Expected result: after the final stage the build
-    ...    panel is replaced by "Your base is fully built." with no build button,
-    ...    and the backend refuses any further build ("Base fully built") without
-    ...    changing the game state.
+    ...    panel is replaced by "Your base is fully built." with no next building
+    ...    and no build button, and the backend refuses any further build ("Base
+    ...    fully built") without changing the game state. The seeded player has
+    ...    not seen the ending yet, so the only button left is ANSWER THE SIGNAL
+    ...    (the ending is tested in suite 15).
     [Tags]    browser    api
     Seed Builder Player    totalXp=${MAX_XP}    resources=${PLENTY}    baseStageIndex=${23}
     Reload Game
     Get Text    .base-build-complete    ==    Your base is fully built.
-    Get Element Count    .base-build-button    ==    0
+    Get Text    .base-build-label    ==    NEXT: THE SIGNAL
+    Get Element Count    .base-build-cost    ==    0
+    Get Element Count    .base-build-button:not([data-testid="base-answer-signal"])    ==    0
+    Get Text    css=[data-testid="base-answer-signal"]    ==    ANSWER THE SIGNAL
     Build Should Be Refused    Base fully built
 
 Reload shows the right world straight away
