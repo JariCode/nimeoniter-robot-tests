@@ -70,8 +70,14 @@ Enter Verification Code If Asked
             Wait For Elements State    text=/Resend \\(\\d+\\)/    visible    timeout=15s
         END
         Wait For Load State    networkidle    timeout=10s
-        IF    ${attempt} > 0    Run Keyword And Ignore Error    Clear Verification Code
+        IF    ${attempt} > 0    Clear Verification Code
         Keyboard Input    type    ${code}
+        # The error of the earlier attempt can stay visible while the new code is
+        # checked, so Clerk is first given time to accept the code
+        IF    ${attempt} > 0
+            Run Keyword And Ignore Error
+            ...    Wait For Elements State    text=/Check your email|Verify your email/    detached    timeout=5s
+        END
         ${refused}=    Run Keyword And Return Status
         ...    Wait For Elements State    text=/send a verification code before/    visible    timeout=3s
         IF    not ${refused}    RETURN
@@ -82,13 +88,11 @@ Enter Verification Code If Asked
     Fail    Clerk did not accept the verification code after three attempts
 
 Clear Verification Code
-    [Documentation]    Empties Clerk's six code boxes and puts the cursor in the
-    ...    first one, so the code can be typed from the start.
-    Click    .cl-otpCodeFieldInput >> nth=5
-    FOR    ${i}    IN RANGE    6
-        Keyboard Key    press    Backspace
-    END
-    Click    .cl-otpCodeFieldInput >> nth=0
+    [Documentation]    Empties Clerk's verification code and puts the cursor in it, so
+    ...    the code can be typed from the start. The six boxes are only drawn on the
+    ...    page; the code is typed into one input field on top of them.
+    Fill Text    css=input[data-input-otp]    ${EMPTY}
+    Focus    css=input[data-input-otp]
 
 Wait For Game To Load
     [Documentation]    Waits until the signed-in player's game state has loaded and
