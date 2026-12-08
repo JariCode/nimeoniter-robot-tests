@@ -146,7 +146,8 @@ Main browser flows cause no console errors or CSP violations
     ...    not errors.
     [Tags]    browser    security
     ${main}=    Get Context Ids    ACTIVE    ACTIVE
-    Seed Pop-up Player    @{EMPTY}    totalXp=${100}    resources=${{ {'wood': 50, 'stone': 50, 'food': 50} }}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Pop-up Player    @{EMPTY}    totalXp=${well_xp}    resources=${{ {'wood': 50, 'stone': 50, 'food': 50} }}
     Open New Session
     TRY
         Start CSP Watcher
@@ -180,7 +181,8 @@ Main browser flows cause no console errors or CSP violations
 
 *** Keywords ***
 Sign In For Pop-up Tests
-    [Documentation]    Signs the standard test account in.
+    [Documentation]    Signs the standard test account in and loads the public game
+    ...    rules (achievement ids and build stages) used by the tests.
     Open Test Browser
     Open New Session
     Sign In
@@ -189,6 +191,7 @@ Sign In For Pop-up Tests
     ${config}=    GET    ${BACKEND_URL}/api/config
     ${ids}=    Evaluate    [a['id'] for a in $config.json()['achievements']]
     Set Suite Variable    ${ALL_ACHIEVEMENTS}    ${ids}
+    Set Suite Variable    ${BUILD_STAGES}    ${config.json()}[buildStages]
 
 Clean Up Suite
     [Documentation]    Resets the test account's game state and closes the browser.

@@ -238,7 +238,8 @@ Companion outfit matches the world and the holiday
 
 *** Keywords ***
 Sign In For Companion Tests
-    [Documentation]    Signs the standard test account in.
+    [Documentation]    Signs the standard test account in and loads the public game
+    ...    rules (achievement ids and build stages) used by the tests.
     Open Test Browser
     Open New Session
     Sign In
@@ -249,6 +250,7 @@ Sign In For Companion Tests
     ${config}=    GET    ${BACKEND_URL}/api/config
     ${ids}=    Evaluate    [a['id'] for a in $config.json()['achievements']]
     Set Suite Variable    ${ALL_ACHIEVEMENTS}    ${ids}
+    Set Suite Variable    ${BUILD_STAGES}    ${config.json()}[buildStages]
 
 Clean Up Suite
     [Documentation]    Resets the test account's game state and closes the browser.
@@ -256,15 +258,17 @@ Clean Up Suite
     Close Browser
 
 Seed Companion Player
-    [Documentation]    Seeds the test player with the given fields, some resources
-    ...    and two tasks (one done) so the companion has a real game state to
-    ...    talk about, and every achievement already unlocked so no pop-up
-    ...    covers the companion.
+    [Documentation]    Seeds the test player with the given fields, some resources,
+    ...    the XP that reaches the first building's level requirement and two
+    ...    tasks (one done) so the companion has a real game state to talk about,
+    ...    and every achievement already unlocked so no pop-up covers the
+    ...    companion.
     [Arguments]    &{fields}
     ${today}=    Today Key
     ${missions}=    Evaluate
     ...    [{'id': 1001, 'date': $today, 'key': 'walk', 'name': 'Go for a walk', 'icon': '🚶', 'xp': 10, 'resources': {'wood': 2}, 'done': True}, {'id': 1002, 'date': $today, 'key': 'run', 'name': 'Go for a run', 'icon': '🏃', 'xp': 20, 'resources': {'wood': 3}, 'done': False}]
-    ${defaults}=    Create Dictionary    totalXp=${150}    resources=${{ {'wood': 12, 'stone': 7, 'food': 30} }}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    ${defaults}=    Create Dictionary    totalXp=${well_xp}    resources=${{ {'wood': 12, 'stone': 7, 'food': 30} }}
     ...    missions=${missions}    unlockedAchievements=${ALL_ACHIEVEMENTS}
     Set To Dictionary    ${defaults}    &{fields}
     Seed Player State    ${USER_ID}    &{defaults}

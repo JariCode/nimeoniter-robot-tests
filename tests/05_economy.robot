@@ -74,7 +74,8 @@ Levels change at the right XP
     [Documentation]    TC05-004. Expected result: level 2 starts at 100 XP, level 3 at
     ...    300 XP and level 4 at 600 XP, and one XP less stays on the lower level.
     ...    The header shows the level, and the backend agrees: the first building
-    ...    (needs level 2) is refused at 99 XP and allowed at 100 XP.
+    ...    is refused with one XP less than its level requirement (requiredLevel
+    ...    in /api/config) needs and allowed at exactly that XP.
     [Tags]    browser    api
     FOR    ${xp}    ${level}    IN    0    1    99    1    100    2    299    2    300    3    599    3    600    4
         Seed Economy Player    totalXp=${{int($xp)}}
@@ -82,11 +83,12 @@ Levels change at the right XP
         Run Keyword And Continue On Failure    Get Text    .header-level-number    ==    ${level}
     END
     ${plenty}=    Create Dictionary    wood=${500}    stone=${500}    food=${500}
-    Seed Economy Player    totalXp=${99}    resources=${plenty}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Economy Player    totalXp=${{ $well_xp - 1 }}    resources=${plenty}
     ${refused}=    Signed In Request    POST    /api/state/build
     Should Be Equal As Integers    ${refused.status_code}    400
     Should Be Equal    ${refused.json()}[error]    Level too low
-    Seed Economy Player    totalXp=${100}    resources=${plenty}
+    Seed Economy Player    totalXp=${well_xp}    resources=${plenty}
     ${allowed}=    Signed In Request    POST    /api/state/build
     Should Be Equal As Integers    ${allowed.status_code}    200
     [Teardown]    Reset Player State    ${USER_ID}
@@ -116,11 +118,14 @@ Resource bar shows the backend's resources
     ${values}=    Get Resource Values
     Should Be Equal    ${values}    ${{['12', '345', '6789']}}
     ${today}=    Today Key
+    ${party}=    Catalog Task    party
     ${id}=    Add Task Through API    party    ${today}
     Complete Task Through API    ${id}    ${today}
     Reload Game
     ${values}=    Get Resource Values
-    Should Be Equal    ${values}    ${{['13', '345', '6792']}}
+    ${expected}=    Evaluate
+    ...    [str(start + $party['resources'].get(r, 0)) for r, start in (('wood', 12), ('stone', 345), ('food', 6789))]
+    Should Be Equal    ${values}    ${expected}
     [Teardown]    Reset Player State    ${USER_ID}
 
 Level-up pop-up appears when a level is crossed
@@ -156,8 +161,8 @@ Returning player gets no level-up pop-up
     [Teardown]    Reset Player State    ${USER_ID}
 
 Undoing a task that paid for a building removes the building
-    [Documentation]    TC05-009. Expected result: a task's wood completes the cost of
-    ...    the well and the well is built. When the task is undone, the player can no
+    [Documentation]    TC05-009. Expected result: a task's resources complete the cost
+    ...    of the well and the well is built. When the task is undone, the player can no
     ...    longer afford the well, so the well is removed and its cost is given
     ...    back. The player ends up exactly where they started, before the task and
     ...    the building.
@@ -167,8 +172,11 @@ Undoing a task that paid for a building removes the building
     ${missions}=    Create List    ${walk}
     ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
     ${start}=    Evaluate
-    ...    {'wood': $cost['wood'] - $walk['resources']['wood'], 'stone': $cost['stone'], 'food': $cost['food']}
-    Seed Economy Player    totalXp=${200}    resources=${start}    missions=${missions}
+    ...    {r: $cost[r] - $walk['resources'].get(r, 0) for r in ('wood', 'stone', 'food')}
+    Should Be True    min($start.values()) >= 0    msg=The walk gives more than the well costs: ${start}
+    # The well's level is reached even without the walk's XP
+    ${start_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Economy Player    totalXp=${start_xp}    resources=${start}    missions=${missions}
     Complete Task Through API    ${walk}[id]    ${today}
     ${built}=    Signed In Request    POST    /api/state/build
     Should Be Equal As Integers    ${built.status_code}    200
@@ -178,26 +186,29 @@ Undoing a task that paid for a building removes the building
     Should Be Equal As Integers    ${undone.status_code}    200
     Should Be Equal As Integers    ${undone.json()}[baseStageIndex]    -1
     Should Be Equal    ${undone.json()}[resources]    ${start}
-    Should Be Equal As Integers    ${undone.json()}[totalXp]    200
+    Should Be Equal As Integers    ${undone.json()}[totalXp]    ${start_xp}
     [Teardown]    Reset Player State    ${USER_ID}
 
 Undoing a task that drops the level below a building's requirement removes it
-    [Documentation]    TC05-010. Expected result: a task's XP takes the player to level
-    ...    2 and the well (needs level 2) is built. When the task is undone the
-    ...    player drops back to level 1, so the well is removed and its cost is given
-    ...    back, even though the player could still afford it.
+    [Documentation]    TC05-010. Expected result: a task's XP takes the player exactly to
+    ...    the well's level requirement and the well is built. When the task is
+    ...    undone the player drops back below that level, so the well is removed
+    ...    and its cost is given back, even though the player could still afford it.
     [Tags]    api
     ${today}=    Today Key
     ${walk}=    Catalog Mission    walk    ${today}    ${False}
     ${missions}=    Create List    ${walk}
     ${start}=    Create Dictionary    wood=${100}    stone=${100}    food=${100}
-    Seed Economy Player    totalXp=${95}    resources=${start}    missions=${missions}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Should Be True    ${walk}[xp] > 0    msg=The walk gives no XP, so it cannot cross the level
+    ${start_xp}=    Evaluate    $well_xp - $walk['xp']
+    Seed Economy Player    totalXp=${start_xp}    resources=${start}    missions=${missions}
     Complete Task Through API    ${walk}[id]    ${today}
     ${built}=    Signed In Request    POST    /api/state/build
     Should Be Equal As Integers    ${built.status_code}    200
     ${undone}=    Signed In Request    POST    /api/state/tasks/${walk}[id]/uncomplete
     Should Be Equal As Integers    ${undone.status_code}    200
-    Should Be Equal As Integers    ${undone.json()}[totalXp]    95
+    Should Be Equal As Integers    ${undone.json()}[totalXp]    ${start_xp}
     Should Be Equal As Integers    ${undone.json()}[baseStageIndex]    -1
     Should Be Equal    ${undone.json()}[resources]    ${start}
     [Teardown]    Reset Player State    ${USER_ID}
@@ -216,9 +227,10 @@ Simultaneous undo, completion and build keep the state consistent
         ${walk}=    Catalog Mission    walk    ${today}    ${True}
         ${run}=    Catalog Mission    run    ${today}    ${False}
         ${missions}=    Create List    ${walk}    ${run}
-        # Exactly the well's cost, and level 2 even if the walk is undone
+        # Exactly the well's cost, and the well's level even if the walk is undone
         ${start}=    Evaluate    dict($BUILD_STAGES[0]['cost'])
-        ${start_xp}=    Evaluate    100 + $walk['xp']
+        ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+        ${start_xp}=    Evaluate    $well_xp + $walk['xp']
         Seed Economy Player    totalXp=${start_xp}    resources=${start}    missions=${missions}
         ${token}=    Get Session Token
         ${requests}=    Evaluate

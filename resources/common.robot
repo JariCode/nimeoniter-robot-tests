@@ -304,6 +304,24 @@ Catalog Task
     ${task}=    Evaluate    [t for t in $catalog if t['key'] == $key][0]
     RETURN    ${task}
 
+XP Required For Level
+    [Documentation]    Returns the total XP a player needs to reach the given level.
+    ...    Level L needs 100 * L XP to finish, so level L starts at
+    ...    50 * L * (L - 1) total XP (level 2 = 100 XP, level 3 = 300 XP), the
+    ...    same rule as the backend's minXpForLevel.
+    [Arguments]    ${level}
+    ${xp}=    Evaluate    50 * int($level) * (int($level) - 1)
+    RETURN    ${xp}
+
+XP Required For Stage
+    [Documentation]    Returns the total XP needed to meet a build stage's level
+    ...    requirement. The stage is an item of the buildStages list in
+    ...    /api/config, so the requirement comes from its requiredLevel. One XP
+    ...    less is the highest XP that is still too low a level.
+    [Arguments]    ${stage}
+    ${xp}=    XP Required For Level    ${stage}[requiredLevel]
+    RETURN    ${xp}
+
 Achievement Rewards
     [Documentation]    Returns the summed XP and resource rewards of the given
     ...    achievement ids, taken from the backend's public achievement list.

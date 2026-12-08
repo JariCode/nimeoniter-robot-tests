@@ -2,10 +2,9 @@
 Documentation    Suite 9: Living world.
 ...    Tests time of day, seasons, weather, space conditions and holidays in all
 ...    three worlds. The browser's clock is set to the date and time each check
-...    needs, and the world is then drawn again (by moving the day view back and
-...    forward, which needs no backend call). The page itself is always loaded
-...    with the real time in a fresh browser session, because a page whose clock
-...    has been changed cannot load the game again.
+...    needs before the game is loaded in a fresh browser session, because a
+...    page whose clock has been changed cannot load the game again and the day
+...    view only moves seven days from today.
 ...    The weather and the space condition are worked out from the date and the
 ...    two-hour block, so the expected values below come from the app's own
 ...    rules: for example 14 Oct 2026 at 10:05 is a rain block.
@@ -16,6 +15,7 @@ Documentation    Suite 9: Living world.
 Resource    ../resources/common.robot
 Suite Setup    Sign In For Living World Tests
 Suite Teardown    Clean Up Suite
+Test Tags    living-world
 
 
 *** Variables ***
@@ -244,13 +244,20 @@ Open World
     Wait For Game To Load
 
 Show World At
-    [Documentation]    Sets the browser's clock to the given moment and draws the
-    ...    world again by moving the day view one day back and forward. The world,
-    ...    the header and the companion read the time again when they are drawn.
+    [Documentation]    Loads the game at the given moment in a fresh browser session:
+    ...    the browser's clock is set before the app is opened, so the world, the
+    ...    header and the companion are drawn at that moment and the day view
+    ...    starts from that day. The day view cannot be used to draw the world
+    ...    again, because it only moves seven days from today, and a page whose
+    ...    clock has been changed cannot be reloaded. The session is restored
+    ...    from the sign-in saved at the start of the suite.
     [Arguments]    ${moment}
+    Close Context
+    New Context    viewport={'width': 1280, 'height': 900}    storageState=${SIGNED_IN_STATE}
+    New Page    about:blank
     Set Time    ${moment}    fixed
-    Click    .day-nav-arrow[aria-label="Previous day"]
-    Click    .day-nav-arrow[aria-label="Next day"]
+    Go To    ${APP_URL}
+    Wait For Game To Load
     Sleep    0.3s
 
 Get Sky

@@ -41,7 +41,7 @@ First completed task shows First Step and adds its reward
     Get Text    .achievement-reward    ==    +15 XP · 1 wood · 1 stone · 1 food
     ${state}=    Get Game State
     Should Be Equal As Integers    ${state}[totalXp]    ${{ $walk['xp'] + 15 }}
-    Should Be Equal    ${state}[resources]    ${{ {'wood': $walk['resources']['wood'] + 1, 'stone': 1, 'food': 1} }}
+    Should Be Equal    ${state}[resources]    ${{ {r: $walk['resources'].get(r, 0) + 1 for r in ('wood', 'stone', 'food')} }}
     Should Be Equal    ${state}[unlockedAchievements]    ${{ ['first_task'] }}
 
 An achievement is granted only once

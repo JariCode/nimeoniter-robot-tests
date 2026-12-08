@@ -48,7 +48,8 @@ Next building and its cost are shown with colours
     [Tags]    browser
     ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
     ${resources}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'] - 1, 'food': $cost['food']}
-    Seed Builder Player    totalXp=${100}    resources=${resources}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Builder Player    totalXp=${well_xp}    resources=${resources}
     Reload Game
     Get Text    .base-build-label    ==    NEXT: WELL
     Cost Should Be    0    🪵 ${cost}[wood]/${cost}[wood]    cost-ok
@@ -62,7 +63,8 @@ Build button is disabled when resources are short
     [Tags]    browser
     ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
     ${resources}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'] - 1, 'food': $cost['food']}
-    Seed Builder Player    totalXp=${100}    resources=${resources}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Builder Player    totalXp=${well_xp}    resources=${resources}
     Reload Game
     Get Text    .base-build-button    ==    NOT ENOUGH RESOURCES
     Get Element States    .base-build-button    contains    disabled
@@ -71,16 +73,22 @@ Build button asks for a higher level when the level is too low
     [Documentation]    TC06-003. Expected result: when the player has the resources
     ...    but too low a level, the build button is disabled and reads
     ...    "REACH LEVEL X TO BUILD" with the next building's level requirement.
-    ...    Checked for the well (level 2) and the hut (level 3).
+    ...    Checked for the well and the hut, each with one XP less than its
+    ...    level requirement (requiredLevel in /api/config) needs.
     [Tags]    browser
-    Seed Builder Player    totalXp=${99}    resources=${PLENTY}
+    ${well}=    Set Variable    ${BUILD_STAGES}[0]
+    ${hut}=    Set Variable    ${BUILD_STAGES}[1]
+    ${well_xp}=    XP Required For Stage    ${well}
+    ${hut_xp}=    XP Required For Stage    ${hut}
+    Seed Builder Player    totalXp=${{ $well_xp - 1 }}    resources=${PLENTY}
     Reload Game
-    Get Text    .base-build-button    ==    REACH LEVEL 2 TO BUILD
+    Get Text    .base-build-label    ==    NEXT: WELL
+    Get Text    .base-build-button    ==    REACH LEVEL ${well}[requiredLevel] TO BUILD
     Get Element States    .base-build-button    contains    disabled
-    Seed Builder Player    totalXp=${299}    resources=${PLENTY}    baseStageIndex=${0}
+    Seed Builder Player    totalXp=${{ $hut_xp - 1 }}    resources=${PLENTY}    baseStageIndex=${0}
     Reload Game
     Get Text    .base-build-label    ==    NEXT: HUT
-    Get Text    .base-build-button    ==    REACH LEVEL 3 TO BUILD
+    Get Text    .base-build-button    ==    REACH LEVEL ${hut}[requiredLevel] TO BUILD
     Get Element States    .base-build-button    contains    disabled
 
 Building deducts the cost and adds the building to the world
@@ -91,7 +99,8 @@ Building deducts the cost and adds the building to the world
     [Tags]    browser    api
     ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
     ${resources}=    Evaluate    {'wood': $cost['wood'] + 5, 'stone': $cost['stone'] + 5, 'food': $cost['food']}
-    Seed Builder Player    totalXp=${100}    resources=${resources}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Builder Player    totalXp=${well_xp}    resources=${resources}
     Reload Game
     Get Text    .base-world-stage    ==    CAMP
     ${shapes_before}=    Get Element Count    .base-world-svg *
@@ -111,11 +120,12 @@ Backend rejects a build without the level or the resources
     ...    resources"), even when the request is sent straight to the API past
     ...    the disabled button, and the game state stays exactly the same.
     [Tags]    api
-    Seed Builder Player    totalXp=${99}    resources=${PLENTY}
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
+    Seed Builder Player    totalXp=${{ $well_xp - 1 }}    resources=${PLENTY}
     Build Should Be Refused    Level too low
     ${cost}=    Set Variable    ${BUILD_STAGES}[0][cost]
     ${short}=    Evaluate    {'wood': $cost['wood'], 'stone': $cost['stone'], 'food': $cost['food'] - 1}
-    Seed Builder Player    totalXp=${100}    resources=${short}
+    Seed Builder Player    totalXp=${well_xp}    resources=${short}
     Build Should Be Refused    Not enough resources
 
 Stages cannot be skipped
@@ -142,9 +152,10 @@ Two simultaneous builds pay the cost only once
     ...    and its cost is paid once. Repeated five times to give the race a
     ...    chance to happen.
     [Tags]    api
+    ${well_xp}=    XP Required For Stage    ${BUILD_STAGES}[0]
     FOR    ${round}    IN RANGE    5
         ${resources}=    Evaluate    dict($BUILD_STAGES[0]['cost'])
-        Seed Builder Player    totalXp=${1000}    resources=${resources}
+        Seed Builder Player    totalXp=${well_xp}    resources=${resources}
         ${token}=    Get Session Token
         ${codes}=    Send Parallel Requests    POST    ${BACKEND_URL}/api/state/build    ${token}    2
         ${codes}=    Evaluate    sorted($codes)
